@@ -1,0 +1,31 @@
+name: Verify Lean proofs
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: 'false'
+          build: 'true'
+          build-args: '+DirectedOP'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Check theorem statements and axioms
+        run: |
+          set -eo pipefail
+          lake env lean Audit.lean | tee "$RUNNER_TEMP/axioms.log"
+          python3 check_axioms.py "$RUNNER_TEMP/axioms.log"
